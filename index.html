@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>フリーランス手取りシミュレーター｜所得税・国保・年金を一括計算【2025年度版】</title>
+<meta name="description" content="売上を入力するだけで手取り額を即計算。所得税・住民税・国保・任意継続・扶養・国民年金まで完全対応。フリーランス・個人事業主の節税最適化ツール。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Shippori+Mincho:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #0b0c10;
+  --ink2: #111318;
+  --ink3: #181c24;
+  --line: #1e2230;
+  --line2: #252b3a;
+  --fog: #8892a4;
+  --fog2: #5a6278;
+  --snow: #e8ecf4;
+  --em: #00e5a0;
+  --em2: #00b87c;
+  --danger: #ff4d6d;
+  --warn: #ffc947;
+  --blue: #4d9fff;
+  --mono: 'DM Mono', monospace;
+  --serif: 'Shippori Mincho', serif;
+  --sans: 'Noto Sans JP', sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--sans);
+  background: var(--ink);
+  color: var(--snow);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none; z-index: 0;
+}
+
+/* TICKER */
+.ticker {
+  background: var(--em); color: var(--ink);
+  font-family: var(--mono); font-size: 11px; font-weight: 500;
+  padding: 6px 0; overflow: hidden; white-space: nowrap;
+  position: relative; z-index: 10;
+}
+.ticker-inner { display: inline-block; animation: tick 32s linear infinite; }
+@keyframes tick { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.ticker-item { margin: 0 28px; }
+.ticker-sep { opacity: .35; margin: 0 6px; }
+
+/* HEADER */
+.site-header {
+  position: relative; z-index: 5;
+  border-bottom: 1px solid var(--line);
+  padding: 0 clamp(20px,4vw,60px);
+}
+.header-inner {
+  max-width: 1100px; margin: 0 auto;
+  display: flex; align-items: center; justify-content: space-between;
+  height: 56px;
+}
+.logo { font-family: var(--mono); font-size: 12px; letter-spacing: 3px; color: var(--fog); }
+.logo strong { color: var(--em); }
+.pill {
+  font-family: var(--mono); font-size: 10px;
+  padding: 3px 10px; border-radius: 2px; border: 1px solid;
+  letter-spacing: 1px;
+}
+.pill-live { border-color: var(--em); color: var(--em); }
+.pill-live::before { content: '● '; }
+.pill-year { border-color: var(--line2); color: var(--fog2); margin-left: 8px; }
+
+/* HERO */
+.hero {
+  position: relative; z-index: 5;
+  padding: clamp(40px,6vw,72px) clamp(20px,4vw,60px) clamp(28px,4vw,48px);
+  border-bottom: 1px solid var(--line); overflow: hidden;
+}
+.hero::after {
+  content: '';
+  position: absolute; top: -120px; right: -180px;
+  width: 580px; height: 580px;
+  background: radial-gradient(ellipse, rgba(0,229,160,0.05) 0%, transparent 65%);
+  pointer-events: none;
+}
+.hero-inner { max-width: 1100px; margin: 0 auto; }
+.eyebrow {
+  font-family: var(--mono); font-size: 10px;
+  letter-spacing: 4px; color: var(--em);
+  text-transform: uppercase; margin-bottom: 18px;
+}
+h1 {
+  font-family: var(--serif);
+  font-size: clamp(28px,5vw,60px);
+  font-weight: 800; line-height: 1.15; letter-spacing: -1px;
+  margin-bottom: 18px;
+}
+h1 em { font-style: normal; color: var(--em); }
+.hero-sub {
+  font-size: 14px; color: var(--fog); font-weight: 300;
+  max-width: 500px; line-height: 1.85; margin-bottom: 28px;
+}
+.hero-stats { display: flex; gap: 32px; flex-wrap: wrap; }
+.hs-num { font-family: var(--mono); font-size: 22px; color: var(--snow); }
+.hs-lbl { font-size: 11px; color: var(--fog2); margin-top: 2px; }
+
+/* MAIN GRID */
+.main {
+  position: relative; z-index: 5;
+  max-width: 1100px; margin: 0 auto;
+  padding: clamp(24px,3vw,48px) clamp(20px,4vw,60px);
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  gap: 24px; align-items: start;
+}
+@media (max-width: 860px) { .main { grid-template-columns: 1fr; } }
+
+/* CARD */
+.card {
+  background: var(--ink2);
+  border: 1px solid var(--line);
+  border-radius: 4px; padding: 24px;
+  position: relative;
+}
+.card::before {
+  content: ''; position: absolute;
+  top: 0; left: 0; width: 3px; height: 100%;
+  background: var(--line2); border-radius: 4px 0 0 4px;
+}
+.card.accent::before { background: var(--em); }
+.card-title {
+  font-family: var(--mono); font-size: 9px;
+  letter-spacing: 4px; color: var(--fog2);
+  text-transform: uppercase; margin-bottom: 22px;
+}
+
+/* FIELD */
+.field { margin-bottom: 22px; }
+.field:last-child { margin-bottom: 0; }
+.field-label {
+  font-size: 11px; color: var(--fog); margin-bottom: 8px;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.field-label .sub { font-family: var(--mono); font-size: 10px; color: var(--fog2); }
+
+/* MEGA INPUT */
+.mega-wrap { position: relative; display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+.mega-input {
+  font-family: var(--mono); font-size: 38px; font-weight: 500;
+  color: var(--snow); background: transparent; border: none; outline: none;
+  width: 100%; -moz-appearance: textfield;
+}
+.mega-input::-webkit-outer-spin-button,
+.mega-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.mega-unit { font-family: var(--mono); font-size: 14px; color: var(--fog2); white-space: nowrap; }
+.track { height: 2px; background: var(--line2); border-radius: 1px; cursor: pointer; position: relative; }
+.track-fill { height: 100%; background: var(--em); border-radius: 1px; transition: width .1s; pointer-events: none; }
+.range-over {
+  position: absolute; top: -8px; left: 0;
+  width: 100%; height: 18px; opacity: 0; cursor: pointer; z-index: 2;
+}
+.range-marks {
+  display: flex; justify-content: space-between; margin-top: 6px;
+  font-family: var(--mono); font-size: 9px; color: var(--fog2);
+}
+
+/* SM INPUT */
+.sm-wrap { position: relative; }
+.sm-input {
+  width: 100%; background: var(--ink3);
+  border: 1px solid var(--line2); border-radius: 2px;
+  padding: 10px 48px 10px 14px; color: var(--snow);
+  font-family: var(--mono); font-size: 18px; font-weight: 500;
+  outline: none; transition: border-color .15s; -moz-appearance: textfield;
+}
+.sm-input:focus { border-color: var(--em); }
+.sm-input::-webkit-outer-spin-button,
+.sm-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.sm-unit {
+  position: absolute; right: 14px; top: 50%;
+  transform: translateY(-50%);
+  font-family: var(--mono); font-size: 11px; color: var(--fog2); pointer-events: none;
+}
+
+/* CONDITIONAL FIELD */
+.cond-field {
+  overflow: hidden;
+  max-height: 0; opacity: 0;
+  transition: max-height .35s ease, opacity .3s ease, margin .3s ease;
+  margin-top: 0;
+}
+.cond-field.open { max-height: 120px; opacity: 1; margin-top: 16px; }
+
+/* SEG */
+.seg-group { display: flex; border: 1px solid var(--line2); border-radius: 2px; overflow: hidden; }
+.seg-btn {
+  flex: 1; background: transparent; border: none;
+  border-right: 1px solid var(--line2);
+  padding: 9px 6px; color: var(--fog2);
+  font-family: var(--sans); font-size: 11px;
+  cursor: pointer; transition: all .15s; text-align: center; line-height: 1.45;
+}
+.seg-btn:last-child { border-right: none; }
+.seg-btn.on {
+  background: var(--ink3); color: var(--snow); font-weight: 700;
+  box-shadow: inset 0 -2px 0 var(--em);
+}
+
+/* RESULT COLUMN */
+.result-col { display: flex; flex-direction: column; gap: 18px; }
+
+/* TAKEHOME HERO */
+.rh-card {
+  background: var(--ink2); border: 1px solid var(--line);
+  border-radius: 4px; padding: 32px; position: relative; overflow: hidden;
+}
+.rh-card::after {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 30% 0%, rgba(0,229,160,0.07) 0%, transparent 60%);
+  pointer-events: none;
+}
+.rh-label {
+  font-family: var(--mono); font-size: 9px;
+  letter-spacing: 4px; color: var(--fog2); text-transform: uppercase; margin-bottom: 10px;
+}
+.rh-amount {
+  font-family: var(--mono); font-size: clamp(44px,6vw,72px);
+  font-weight: 500; color: var(--em); letter-spacing: -2px; line-height: 1; margin-bottom: 6px;
+}
+.rh-sub { font-size: 12px; color: var(--fog); }
+
+/* LOSS / SAVE */
+.loss-card {
+  background: rgba(255,77,109,.06); border: 1px solid rgba(255,77,109,.2);
+  border-radius: 4px; padding: 18px 22px;
+  display: flex; gap: 14px; align-items: flex-start;
+}
+.save-card {
+  background: rgba(0,229,160,.05); border: 1px solid rgba(0,229,160,.2);
+  border-radius: 4px; padding: 18px 22px;
+  display: flex; gap: 14px; align-items: flex-start;
+}
+.hook-icon { font-size: 20px; flex-shrink: 0; margin-top: 2px; }
+.hook-label { font-family: var(--mono); font-size: 9px; letter-spacing: 3px; margin-bottom: 6px; }
+.hook-amount { font-family: var(--mono); font-size: 26px; font-weight: 500; letter-spacing: -1px; margin-bottom: 4px; }
+.hook-desc { font-size: 12px; color: var(--fog); line-height: 1.7; }
+.loss-card .hook-label { color: rgba(255,77,109,.7); }
+.loss-card .hook-amount { color: var(--danger); }
+.save-card .hook-label { color: rgba(0,229,160,.7); }
+.save-card .hook-amount { color: var(--em); }
+
+/* ALERTS */
+.alert {
+  border-radius: 2px; padding: 12px 16px; font-size: 12px; line-height: 1.75;
+  display: flex; gap: 10px; align-items: flex-start; margin-bottom: 8px;
+  animation: slideIn .3s ease;
+}
+@keyframes slideIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.alert.warn  { background: rgba(255,201,71,.06); border: 1px solid rgba(255,201,71,.2); color: #ffe08a; }
+.alert.info  { background: rgba(77,159,255,.06); border: 1px solid rgba(77,159,255,.2); color: #99c7ff; }
+.alert.good  { background: rgba(0,229,160,.06); border: 1px solid rgba(0,229,160,.2); color: #66f0c6; }
+.alert.bad   { background: rgba(255,77,109,.06); border: 1px solid rgba(255,77,109,.2); color: #ff99aa; }
+.alert-icon { flex-shrink: 0; }
+
+/* DONUT */
+.chart-card {
+  background: var(--ink2); border: 1px solid var(--line);
+  border-radius: 4px; padding: 22px;
+  display: flex; gap: 24px; align-items: center;
+}
+@media (max-width: 480px) { .chart-card { flex-direction: column; } }
+.donut-wrap { flex-shrink: 0; position: relative; width: 110px; height: 110px; }
+.donut-svg { width: 110px; height: 110px; transform: rotate(-90deg); }
+.donut-center {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.donut-pct { font-family: var(--mono); font-size: 20px; font-weight: 500; color: var(--em); }
+.donut-sub { font-size: 9px; color: var(--fog2); }
+.legend { flex: 1; }
+.legend-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 7px 0; border-bottom: 1px solid rgba(30,34,48,.5); font-size: 12px;
+}
+.legend-row:last-child { border-bottom: none; }
+.ld { display: flex; align-items: center; gap: 8px; color: var(--fog); }
+.ldot { width: 8px; height: 8px; border-radius: 1px; flex-shrink: 0; }
+.lv { font-family: var(--mono); font-size: 12px; font-weight: 500; color: var(--snow); }
+
+/* BREAKDOWN */
+.bd-card {
+  background: var(--ink2); border: 1px solid var(--line);
+  border-radius: 4px; overflow: hidden;
+}
+.bd-head {
+  padding: 12px 20px; border-bottom: 1px solid var(--line);
+  font-family: var(--mono); font-size: 9px; letter-spacing: 4px;
+  color: var(--fog2); text-transform: uppercase;
+  display: flex; justify-content: space-between;
+}
+.bd-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 20px; border-bottom: 1px solid rgba(30,34,48,.7);
+  font-size: 12px; transition: background .1s;
+}
+.bd-row:last-child { border-bottom: none; }
+.bd-row:hover { background: rgba(255,255,255,.015); }
+.bd-row.total { background: rgba(0,229,160,.03); }
+.bd-row.subtotal { background: rgba(255,255,255,.02); }
+.bd-n { color: var(--fog); display: flex; align-items: center; gap: 6px; }
+.bd-tag {
+  font-family: var(--mono); font-size: 8px; letter-spacing: 1px;
+  padding: 1px 5px; border-radius: 1px; border: 1px solid var(--line2); color: var(--fog2);
+}
+.bd-v { font-family: var(--mono); font-size: 13px; font-weight: 500; }
+.bd-v.pos { color: var(--snow); }
+.bd-v.neg { color: var(--danger); }
+.bd-v.em  { color: var(--em); }
+.bd-v.dim { color: var(--fog); }
+.bd-sep { height: 1px; background: var(--line2); }
+
+/* CTA */
+.cta-section {
+  position: relative; z-index: 5;
+  background: var(--ink2); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  padding: clamp(40px,5vw,68px) clamp(20px,4vw,60px); margin-top: 8px;
+}
+.cta-inner { max-width: 1100px; margin: 0 auto; }
+.cta-eyebrow { font-family: var(--mono); font-size: 9px; letter-spacing: 4px; color: var(--em); text-transform: uppercase; margin-bottom: 14px; }
+.cta-title { font-family: var(--serif); font-size: clamp(22px,3.5vw,34px); font-weight: 700; margin-bottom: 10px; line-height: 1.3; }
+.cta-sub { font-size: 13px; color: var(--fog); margin-bottom: 28px; max-width: 540px; line-height: 1.85; }
+.cta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+.cta-card {
+  background: var(--ink3); border: 1px solid var(--line2);
+  border-radius: 4px; padding: 22px; position: relative;
+  cursor: pointer; transition: all .2s; text-decoration: none; color: inherit; display: block;
+}
+.cta-card:hover { border-color: var(--em); background: rgba(0,229,160,.04); transform: translateY(-2px); }
+.cta-card.primary { border-color: rgba(0,229,160,.3); background: rgba(0,229,160,.04); }
+.cta-step { font-family: var(--mono); font-size: 9px; letter-spacing: 3px; color: var(--fog2); margin-bottom: 10px; }
+.cta-step .n { color: var(--em); }
+.cta-card-title { font-family: var(--serif); font-size: 16px; font-weight: 700; margin-bottom: 8px; line-height: 1.4; }
+.cta-desc { font-size: 12px; color: var(--fog); line-height: 1.7; margin-bottom: 14px; }
+.cta-price { font-family: var(--mono); font-size: 12px; color: var(--em2); border-top: 1px solid var(--line); padding-top: 10px; }
+.cta-arrow { position: absolute; top: 22px; right: 18px; font-size: 16px; color: var(--fog2); transition: all .2s; }
+.cta-card:hover .cta-arrow { color: var(--em); transform: translateX(4px); }
+
+/* SHARE */
+.share-wrap {
+  max-width: 1100px; margin: 0 auto;
+  padding: clamp(18px,3vw,28px) clamp(20px,4vw,60px);
+  display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+}
+.share-label { font-family: var(--mono); font-size: 11px; color: var(--fog2); letter-spacing: 2px; margin-right: 4px; }
+.share-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px; border-radius: 2px; border: 1px solid var(--line2);
+  background: transparent; color: var(--fog); font-size: 12px; cursor: pointer; transition: all .15s;
+}
+.share-btn:hover { border-color: var(--fog); color: var(--snow); }
+
+/* DISCLAIMER */
+.disc {
+  max-width: 1100px; margin: 0 auto;
+  padding: 14px clamp(20px,4vw,60px) 40px;
+  font-family: var(--mono); font-size: 10px; color: var(--fog2); line-height: 2;
+  border-top: 1px solid var(--line);
+}
+
+/* FADE IN */
+.fi { opacity: 0; transform: translateY(18px); transition: opacity .55s ease, transform .55s ease; }
+.fi.v { opacity: 1; transform: none; }
+</style>
+</head>
+<body>
+
+<!-- TICKER -->
+<div class="ticker">
+  <div class="ticker-inner">
+    <span class="ticker-item">📊 フリーランス手取りシミュレーター 2025年度版</span>
+    <span class="ticker-sep">|</span>
+    <span class="ticker-item">所得税・住民税・国保・任意継続・扶養を一括計算</span>
+    <span class="ticker-sep">|</span>
+    <span class="ticker-item">青色申告・130万の壁・消費税ライン対応</span>
+    <span class="ticker-sep">|</span>
+    <span class="ticker-item">完全無料・登録不要</span>
+    <span class="ticker-sep">|</span>
+    <span class="ticker-item">📊 フリーランス手取りシミュレーター 2025年度版</span>
+    <span class="ticker-sep">|</span>
+    <span class="ticker-item">所得税・住民税・国保・任意継続・扶養を一括計算</span>
+    <span class="ticker-sep">|</span>
+    <span class="ticker-item">青色申告・130万の壁・消費税ライン対応</span>
+    <span class="ticker-sep">|</span>
+    <span class="ticker-item">完全無料・登録不要</span>
+    <span class="ticker-sep">|</span>
+  </div>
+</div>
+
+<!-- HEADER -->
+<header class="site-header">
+  <div class="header-inner">
+    <div class="logo">Freelance<strong>SIM</strong></div>
+    <div>
+      <span class="pill pill-live">LIVE</span>
+      <span class="pill pill-year">2025 FY</span>
+    </div>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-inner">
+    <div class="eyebrow">Free · No Registration · 2025 Tax Year</div>
+    <h1>あなたの手取り、<br><em>正確に</em>計算できていますか。</h1>
+    <p class="hero-sub">売上を入力するだけで、所得税・住民税・国保・任意継続・扶養まで全部まとめて計算。フリーランス専門の手取りシミュレーターです。</p>
+    <div class="hero-stats">
+      <div><div class="hs-num">6項目</div><div class="hs-lbl">一括計算</div></div>
+      <div><div class="hs-num">¥0</div><div class="hs-lbl">完全無料</div></div>
+      <div><div class="hs-num">2025</div><div class="hs-lbl">最新税率対応</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- ── INPUT ── -->
+  <div style="display:flex;flex-direction:column;gap:20px;">
+
+    <!-- 収入・経費 -->
+    <div class="card accent fi">
+      <div class="card-title">01 — 収入・経費</div>
+
+      <div class="field">
+        <div class="field-label"><span>年間売上（税抜）</span><span class="sub" id="salesYen"></span></div>
+        <div class="mega-wrap">
+          <input class="mega-input" type="number" id="salesInput" value="300" min="0" max="3000" step="10">
+          <span class="mega-unit">万円</span>
+        </div>
+        <div class="track" id="salesTrack">
+          <div class="track-fill" id="salesFill" style="width:10%"></div>
+          <input class="range-over" type="range" id="salesRange" min="0" max="3000" step="10" value="300">
+        </div>
+        <div class="range-marks"><span>0</span><span>500万</span><span>1000万</span><span>2000万</span><span>3000万</span></div>
+      </div>
+
+      <div class="field">
+        <div class="field-label"><span>年間経費合計</span><span class="sub">通信費・家賃按分など</span></div>
+        <div class="sm-wrap">
+          <input class="sm-input" type="number" id="expenseInput" value="50" min="0" max="9999">
+          <span class="sm-unit">万円</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 申告・控除 -->
+    <div class="card fi">
+      <div class="card-title">02 — 申告・控除</div>
+
+      <div class="field">
+        <div class="field-label"><span>青色申告</span></div>
+        <div class="seg-group">
+          <button class="seg-btn on" data-g="ao" data-v="65" onclick="seg(this,'ao')">
+            青色申告（65万円控除）<br><small style="font-size:9px;opacity:.55">e-Taxで申告</small>
+          </button>
+          <button class="seg-btn" data-g="ao" data-v="0" onclick="seg(this,'ao')">
+            白色申告<br><small style="font-size:9px;opacity:.55">控除なし</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-label"><span>扶養家族</span></div>
+        <div class="sm-wrap">
+          <input class="sm-input" type="number" id="dependentInput" value="0" min="0" max="10">
+          <span class="sm-unit">人</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 保険・年金 -->
+    <div class="card fi">
+      <div class="card-title">03 — 健康保険・年金</div>
+
+      <div class="field">
+        <div class="field-label"><span>健康保険</span></div>
+        <div class="seg-group">
+          <button class="seg-btn on" data-g="ins" data-v="kokuho" onclick="seg(this,'ins')">
+            国民健康保険<br><small style="font-size:9px;opacity:.55">所得連動</small>
+          </button>
+          <button class="seg-btn" data-g="ins" data-v="ninui" onclick="seg(this,'ins')">
+            任意継続<br><small style="font-size:9px;opacity:.55">前職の健保</small>
+          </button>
+          <button class="seg-btn" data-g="ins" data-v="fuyo" onclick="seg(this,'ins')">
+            扶養（配偶者）<br><small style="font-size:9px;opacity:.55">保険料¥0</small>
+          </button>
+        </div>
+
+        <!-- 任意継続：前職月収入力 -->
+        <div class="cond-field" id="ninuiField">
+          <div class="field-label" style="margin-top:0"><span>前職の月収（標準報酬月額）</span></div>
+          <div class="sm-wrap">
+            <input class="sm-input" type="number" id="ninuiInput" value="30" min="5" max="139">
+            <span class="sm-unit">万円/月</span>
+          </div>
+          <div style="font-size:10px;color:var(--fog2);margin-top:6px;font-family:var(--mono);">
+            ※ 任意継続保険料 ＝ 前職保険料の約2倍（上限：月30,167円）
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-label"><span>年齢・介護保険</span></div>
+        <div class="seg-group">
+          <button class="seg-btn on" data-g="age" data-v="under40" onclick="seg(this,'age')">
+            39歳以下<br><small style="font-size:9px;opacity:.55">介護保険なし</small>
+          </button>
+          <button class="seg-btn" data-g="age" data-v="40to64" onclick="seg(this,'age')">
+            40〜64歳<br><small style="font-size:9px;opacity:.55">介護保険あり</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-label"><span>国民年金</span></div>
+        <div class="seg-group">
+          <button class="seg-btn on" data-g="nenkin" data-v="full" onclick="seg(this,'nenkin')">
+            納付中<br><small style="font-size:9px;opacity:.55">月20,590円</small>
+          </button>
+          <button class="seg-btn" data-g="nenkin" data-v="exempt" onclick="seg(this,'nenkin')">
+            免除申請中<br><small style="font-size:9px;opacity:.55">全額・一部免除</small>
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- 個別対応バナー -->
+    <div style="background:rgba(77,159,255,.06);border:1px solid rgba(77,159,255,.2);border-radius:4px;padding:16px 20px;font-size:12px;color:#99c7ff;line-height:1.75;">
+      <div style="font-family:var(--mono);font-size:9px;letter-spacing:3px;color:rgba(77,159,255,.6);margin-bottom:8px;">INDIVIDUAL CASES</div>
+      障害年金受給者・組合国保（文芸美術・ITS等）・複数収入の方は計算が複雑なため<strong>個別相談</strong>をご利用ください。
+      <div style="margin-top:10px;">
+        <a href="#cta" style="color:#4d9fff;font-family:var(--mono);font-size:11px;text-decoration:none;letter-spacing:1px;">→ 個別相談を申し込む</a>
+      </div>
+    </div>
+
+  </div><!-- /input col -->
+
+  <!-- ── RESULT ── -->
+  <div class="result-col">
+
+    <!-- 手取りヒーロー -->
+    <div class="rh-card fi">
+      <div class="rh-label">推定年間手取り</div>
+      <div class="rh-amount" id="rTakeHome">—</div>
+      <div class="rh-sub" id="rSub">入力すると即計算されます</div>
+    </div>
+
+    <!-- 損失カード -->
+    <div class="loss-card fi">
+      <div class="hook-icon">↓</div>
+      <div>
+        <div class="hook-label">TOTAL TAX & INSURANCE</div>
+        <div class="hook-amount" id="rLoss">—</div>
+        <div class="hook-desc" id="rLossDesc">税・社会保険の合計負担です。</div>
+      </div>
+    </div>
+
+    <!-- 節約カード -->
+    <div class="save-card fi" id="saveCard" style="display:none">
+      <div class="hook-icon" style="color:var(--em)">✦</div>
+      <div>
+        <div class="hook-label">POTENTIAL SAVING</div>
+        <div class="hook-amount" id="rSave">—</div>
+        <div class="hook-desc" id="rSaveDesc">最適化で節約できる可能性があります。</div>
+      </div>
+    </div>
+
+    <!-- アラート -->
+    <div id="alertArea"></div>
+
+    <!-- ドーナツ -->
+    <div class="chart-card fi">
+      <div class="donut-wrap">
+        <svg class="donut-svg" viewBox="0 0 36 36">
+          <circle cx="18" cy="18" r="15.9" fill="none" stroke="#1e2230" stroke-width="3.2"/>
+          <circle cx="18" cy="18" r="15.9" fill="none" stroke="var(--danger)" stroke-width="3.2"
+            stroke-dasharray="0 100" id="dTax"/>
+          <circle cx="18" cy="18" r="15.9" fill="none" stroke="var(--warn)" stroke-width="3.2"
+            stroke-dasharray="0 100" id="dIns"/>
+          <circle cx="18" cy="18" r="15.9" fill="none" stroke="var(--em)" stroke-width="3.2"
+            stroke-dasharray="0 100" id="dTake"/>
+        </svg>
+        <div class="donut-center">
+          <div class="donut-pct" id="dPct">—</div>
+          <div class="donut-sub">手取率</div>
+        </div>
+      </div>
+      <div class="legend">
+        <div class="legend-row">
+          <div class="ld"><div class="ldot" style="background:var(--em)"></div>手取り</div>
+          <div class="lv" id="lgTake">—</div>
+        </div>
+        <div class="legend-row">
+          <div class="ld"><div class="ldot" style="background:var(--danger)"></div>税（所得税・住民税）</div>
+          <div class="lv" id="lgTax">—</div>
+        </div>
+        <div class="legend-row">
+          <div class="ld"><div class="ldot" style="background:var(--warn)"></div>社会保険</div>
+          <div class="lv" id="lgIns">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 内訳 -->
+    <div class="bd-card fi">
+      <div class="bd-head"><span>内訳</span><span>BREAKDOWN</span></div>
+      <div class="bd-row"><span class="bd-n">年間売上</span><span class="bd-v pos" id="bdSales">—</span></div>
+      <div class="bd-row"><span class="bd-n">経費 <span class="bd-tag">控除</span></span><span class="bd-v neg" id="bdExp">—</span></div>
+      <div class="bd-row"><span class="bd-n">青色申告控除 <span class="bd-tag">控除</span></span><span class="bd-v neg" id="bdAo">—</span></div>
+      <div class="bd-row"><span class="bd-n">基礎控除 <span class="bd-tag">控除</span></span><span class="bd-v neg" id="bdKiso">—</span></div>
+      <div class="bd-row"><span class="bd-n">社会保険料控除 <span class="bd-tag">控除</span></span><span class="bd-v neg" id="bdShakai">—</span></div>
+      <div class="bd-row"><span class="bd-n">扶養控除 <span class="bd-tag">控除</span></span><span class="bd-v neg" id="bdFuyo">—</span></div>
+      <div class="bd-sep"></div>
+      <div class="bd-row subtotal"><span class="bd-n" style="color:var(--snow);font-weight:700">課税所得</span><span class="bd-v pos" id="bdTaxable">—</span></div>
+      <div class="bd-row"><span class="bd-n">所得税（復興税込）<span class="bd-tag">税</span></span><span class="bd-v neg" id="bdItax">—</span></div>
+      <div class="bd-row"><span class="bd-n">住民税 <span class="bd-tag">税</span></span><span class="bd-v neg" id="bdRtax">—</span></div>
+      <div class="bd-row"><span class="bd-n" id="bdInsLabel">健康保険 <span class="bd-tag">社保</span></span><span class="bd-v neg" id="bdHi">—</span></div>
+      <div class="bd-row"><span class="bd-n">国民年金 <span class="bd-tag">社保</span></span><span class="bd-v neg" id="bdNk">—</span></div>
+      <div class="bd-sep"></div>
+      <div class="bd-row total"><span class="bd-n" style="color:var(--em);font-weight:700">推定手取り</span><span class="bd-v em" id="bdTake">—</span></div>
+    </div>
+
+  </div>
+</div><!-- /main -->
+
+<!-- CTA -->
+<section class="cta-section" id="cta">
+  <div class="cta-inner">
+    <div class="cta-eyebrow">Next Step</div>
+    <h2 class="cta-title" id="ctaTitle">節税で、手取りをもっと増やせます。</h2>
+    <p class="cta-sub" id="ctaSub">シミュレーション結果をもとに、フリーランスが実践できる節税戦略を詳しく解説しています。</p>
+    <div class="cta-grid">
+      <a href="#" class="cta-card primary" onclick="return false;">
+        <span class="cta-arrow">→</span>
+        <div class="cta-step"><span class="n">STEP 01</span> — 無料</div>
+        <div class="cta-card-title">節税メルマガを<br>無料で受け取る</div>
+        <div class="cta-desc">フリーランス専門の節税・国保・年金最適化ノウハウを週1回配信。登録30秒。</div>
+        <div class="cta-price">✦ 完全無料 · いつでも解除可</div>
+      </a>
+      <a href="#" class="cta-card" onclick="return false;">
+        <span class="cta-arrow">→</span>
+        <div class="cta-step"><span class="n">STEP 02</span> — note</div>
+        <div class="cta-card-title">フリーランス節税<br>完全マニュアル</div>
+        <div class="cta-desc">最適ゾーン・国保選択・年金免除申請まで網羅した実践ガイド。</div>
+        <div class="cta-price">¥ 300 — noteで読む</div>
+      </a>
+      <a href="#" class="cta-card" onclick="return false;">
+        <span class="cta-arrow">→</span>
+        <div class="cta-step"><span class="n">STEP 03</span> — 個別相談</div>
+        <div class="cta-card-title">あなたの状況を<br>個別に診断する</div>
+        <div class="cta-desc">障害年金・複数収入・組合国保など複雑なケースもオンラインで対応します。</div>
+        <div class="cta-price">¥ 10,000 / 1時間</div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- SHARE -->
+<div class="share-wrap">
+  <span class="share-label">SHARE</span>
+  <button class="share-btn" onclick="shareX()">𝕏 結果をシェア</button>
+  <button class="share-btn" id="copyBtn" onclick="copyLink()">🔗 URLをコピー</button>
+</div>
+
+<!-- DISCLAIMER -->
+<div class="disc">
+  ※ 本ツールは概算シミュレーションです。実際の税額は確定申告内容・各種控除・自治体によって異なります。
+  所得税は2024年度税率表（復興特別所得税2.1%含む）を使用。住民税は所得割10%＋均等割5,000円（標準税率）。
+  国民健康保険は大阪市2024年度料率を参考に概算。任意継続は協会けんぽ東京都2024年度料率を使用。
+  国民年金は2025年度月額20,590円。最終的な申告・納税は税理士等の専門家にご確認ください。
+</div>
+
+<script>
+// ── STATE ──
+const S = {
+  sales: 300, expense: 50, ao: 65,
+  ins: 'kokuho', ninuiMonthly: 30, age: 'under40',
+  nenkin: 'full', dependents: 0,
+};
+
+// ── TOGGLES ──
+function seg(btn, g) {
+  document.querySelectorAll(`[data-g="${g}"]`).forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  const v = btn.dataset.v;
+  if (g === 'ao') S.ao = parseInt(v);
+  if (g === 'ins') {
+    S.ins = v;
+    document.getElementById('ninuiField').classList.toggle('open', v === 'ninui');
+  }
+  if (g === 'age') S.age = v;
+  if (g === 'nenkin') S.nenkin = v;
+  calc();
+}
+
+// ── INPUTS ──
+const salesInput = document.getElementById('salesInput');
+const salesRange = document.getElementById('salesRange');
+const salesFill = document.getElementById('salesFill');
+
+function syncSales(v) {
+  S.sales = Math.max(0, Math.min(3000, parseInt(v) || 0));
+  salesInput.value = S.sales;
+  salesRange.value = S.sales;
+  salesFill.style.width = (S.sales / 3000 * 100) + '%';
+  document.getElementById('salesYen').textContent = S.sales + '万円';
+  calc();
+}
+salesInput.addEventListener('input', () => syncSales(salesInput.value));
+salesRange.addEventListener('input', () => syncSales(salesRange.value));
+document.getElementById('expenseInput').addEventListener('input', function() { S.expense = parseFloat(this.value)||0; calc(); });
+document.getElementById('dependentInput').addEventListener('input', function() { S.dependents = parseInt(this.value)||0; calc(); });
+document.getElementById('ninuiInput').addEventListener('input', function() { S.ninuiMonthly = parseFloat(this.value)||0; calc(); });
+
+// ── TAX ──
+function incomeTax(taxable) {
+  const t = taxable * 10000;
+  const br = [[1950000,.05,0],[3300000,.10,97500],[6950000,.20,427500],[9000000,.23,636000],[18000000,.33,1536000],[40000000,.40,2796000],[Infinity,.45,4796000]];
+  let tax = 0;
+  for (const [lim,r,d] of br) { if (t<=lim) { tax=Math.max(0,t*r-d); break; } }
+  return (tax * 1.021) / 10000;
+}
+
+function calcKokuho(shotoku, age) {
+  const base = Math.max(0, shotoku - 43);
+  const med  = Math.min(base * 0.0958 + 5.3088, 106);
+  const koki = Math.min(base * 0.0288 + 1.92, 34);
+  const kaigo = age === '40to64' ? Math.min(base * 0.0206 + 1.56, 17) : 0;
+  return med + koki + kaigo;
+}
+
+// 任意継続：協会けんぽ東京都2024年度
+// 保険料 = 標準報酬月額 × 10.00%（本人負担）+ 介護（40歳以上）× 1.82%
+// 上限：標準報酬月額139万円
+function calcNinui(monthlyWage, age) {
+  const capped = Math.min(monthlyWage, 139);
+  const rate = 0.1000; // 協会けんぽ東京2024
+  const kaigo = age === '40to64' ? 0.0182 : 0;
+  return (capped * (rate + kaigo) * 12);
+}
+
+function calcNenkin(type) {
+  if (type === 'full') return (20590 * 12) / 10000;
+  return 0;
+}
+
+// ── COUNTUP ──
+function countup(el, target, duration = 500) {
+  const from = parseFloat(el.dataset.cur || '0');
+  el.dataset.cur = target;
+  const start = performance.now();
+  function step(now) {
+    const p = Math.min((now - start) / duration, 1);
+    const e = 1 - Math.pow(1-p, 3);
+    const cur = from + (target - from) * e;
+    el.textContent = Math.round(cur).toLocaleString() + '万円';
+    if (p < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+// ── DONUT ──
+function donut(takeP, taxP, insP) {
+  function arc(id, pct, offset) {
+    const el = document.getElementById(id);
+    el.setAttribute('stroke-dasharray', `${pct} ${100-pct}`);
+    el.setAttribute('stroke-dashoffset', `${-offset}`);
+  }
+  arc('dTax',  taxP, 0);
+  arc('dIns',  insP, taxP);
+  arc('dTake', takeP, taxP + insP);
+  document.getElementById('dPct').textContent = takeP.toFixed(0) + '%';
+}
+
+// ── FMT ──
+const fmt  = v => v < 0.1 ? '0万円' : (v >= 100 ? Math.round(v) : v.toFixed(1)) + '万円';
+const fmtN = v => v < 0.1 ? '−0万円' : '−' + (v >= 100 ? Math.round(v) : v.toFixed(1)) + '万円';
+
+// ── MAIN ──
+function calc() {
+  const { sales, expense, ao, ins, ninuiMonthly, age, nenkin, dependents } = S;
+
+  const jigyo   = Math.max(0, sales - expense);
+  const jigyoAo = Math.max(0, jigyo - ao);
+
+  // 健康保険
+  let hi = 0;
+  let hiLabel = '健康保険';
+  if (ins === 'kokuho') {
+    hi = calcKokuho(jigyoAo, age);
+    hiLabel = '国民健康保険';
+  } else if (ins === 'ninui') {
+    hi = calcNinui(ninuiMonthly, age);
+    hiLabel = '任意継続保険料';
+  } else {
+    hi = 0; // 扶養：保険料¥0
+    hiLabel = '健康保険（扶養）';
+  }
+
+  const nk     = calcNenkin(nenkin);
+  const shakai = hi + nk;
+
+  const kiso   = jigyoAo <= 2400 ? 48 : jigyoAo <= 2450 ? 32 : jigyoAo <= 2500 ? 16 : 0;
+  const fuyo   = dependents * 38;
+  const taxable = Math.max(0, jigyoAo - kiso - shakai - fuyo);
+
+  const itax   = incomeTax(taxable);
+  const rtax   = Math.max(0, taxable * 0.10) + 0.5;
+  const totalTax = itax + rtax;
+  const totalAll = totalTax + shakai;
+  const take   = Math.max(0, jigyoAo - totalAll);
+  const takeR  = jigyoAo > 0 ? take / jigyoAo * 100 : 0;
+  const taxR   = jigyoAo > 0 ? totalTax / jigyoAo * 100 : 0;
+  const insR   = jigyoAo > 0 ? shakai / jigyoAo * 100 : 0;
+
+  // 節約ポテンシャル
+  let saving = 0;
+  // 青色未適用なら65万円切替効果
+  if (ao < 65) {
+    const jigyoOpt = Math.max(0, jigyo - 65);
+    const hiOpt = ins === 'kokuho' ? calcKokuho(jigyoOpt, age) : hi;
+    const shakaiOpt = hiOpt + nk;
+    const taxableOpt = Math.max(0, jigyoOpt - kiso - shakaiOpt - fuyo);
+    const allOpt = incomeTax(taxableOpt) + Math.max(0, taxableOpt*0.10)+0.5 + shakaiOpt;
+    saving += Math.max(0, totalAll - allOpt);
+  }
+
+  // ── 表示 ──
+  countup(document.getElementById('rTakeHome'), Math.round(take));
+  document.getElementById('rSub').textContent =
+    `手取り率 ${takeR.toFixed(1)}% ／ 事業所得 ${fmt(jigyoAo)}`;
+
+  document.getElementById('rLoss').textContent = fmtN(totalAll);
+  document.getElementById('rLossDesc').textContent =
+    `所得税 ${fmt(itax)} ＋ 住民税 ${fmt(rtax)} ＋ 社会保険 ${fmt(shakai)}`;
+
+  if (saving > 1) {
+    document.getElementById('saveCard').style.display = 'flex';
+    document.getElementById('rSave').textContent = `最大 ${fmt(saving)} 節約可能`;
+    document.getElementById('rSaveDesc').textContent = '青色申告65万円控除の適用で節税できる可能性があります。';
+  } else {
+    document.getElementById('saveCard').style.display = 'none';
+  }
+
+  // 内訳
+  document.getElementById('bdSales').textContent = fmt(sales);
+  document.getElementById('bdExp').textContent   = fmtN(expense);
+  document.getElementById('bdAo').textContent    = fmtN(ao);
+  document.getElementById('bdKiso').textContent  = `−${kiso}万円`;
+  document.getElementById('bdShakai').textContent = fmtN(shakai);
+  document.getElementById('bdFuyo').textContent  = fuyo > 0 ? fmtN(fuyo) : '0万円';
+  document.getElementById('bdTaxable').textContent = fmt(taxable);
+  document.getElementById('bdItax').textContent  = fmtN(itax);
+  document.getElementById('bdRtax').textContent  = fmtN(rtax);
+  document.getElementById('bdInsLabel').innerHTML = hiLabel + ' <span class="bd-tag">社保</span>';
+  document.getElementById('bdHi').textContent    = ins === 'fuyo' ? '¥0（扶養）' : fmtN(hi);
+  document.getElementById('bdNk').textContent    = nenkin === 'exempt' ? '免除申請中' : fmtN(nk);
+  document.getElementById('bdTake').textContent  = fmt(take);
+
+  // ドーナツ
+  document.getElementById('lgTake').textContent = fmt(take);
+  document.getElementById('lgTax').textContent  = fmt(totalTax);
+  document.getElementById('lgIns').textContent  = fmt(shakai);
+  donut(takeR, taxR, insR);
+
+  // アラート
+  const A = [];
+
+  if (ins === 'fuyo' && jigyoAo >= 130) {
+    A.push({t:'bad', icon:'⚠', msg:`<strong>130万円の壁を超えています。</strong>事業所得${fmt(jigyoAo)}は扶養の収入基準（130万円）を超えるため、配偶者の扶養から外れ国保への加入が必要になります。`});
+  }
+  if (ins === 'fuyo' && jigyoAo >= 106 && jigyoAo < 130) {
+    A.push({t:'warn', icon:'⚡', msg:`<strong>106万円の壁に注意。</strong>配偶者の勤務先が大企業（101人以上）の場合、106万円超で社会保険加入が必要になる場合があります。`});
+  }
+  if (ins === 'ninui' && sales > 0) {
+    A.push({t:'info', icon:'→', msg:`<strong>任意継続は退職後2年間が上限です。</strong>終了後は国民健康保険への切り替えが必要。所得が低い場合は国保の方が安くなるケースもあります。`});
+  }
+  if (ao === 0 && sales > 50) {
+    A.push({t:'warn', icon:'⚡', msg:`<strong>青色申告65万円控除への切り替えで節税できます。</strong>e-Taxで申告するだけで適用可能。所得が高いほど効果が大きくなります。`});
+  }
+  if (sales > 1000) {
+    A.push({t:'bad', icon:'⚠', msg:`<strong>売上1,000万円超：消費税課税事業者になります（2年後から）。</strong>インボイス制度・簡易課税の選択を今から検討してください。`});
+  }
+  if (sales >= 400 && sales <= 600 && ins !== 'fuyo') {
+    A.push({t:'good', icon:'✦', msg:`<strong>手取り最適ゾーン内です。</strong>青色65万円控除＋基礎控除で課税所得を最小化できる売上帯です。`});
+  }
+  if (sales >= 1500) {
+    A.push({t:'bad', icon:'⚠', msg:`<strong>売上${sales}万円：法人化の検討ラインです。</strong>個人事業の実効税率より法人税率（15〜23.2%）が低くなる水準です。`});
+  }
+  if (nenkin === 'full' && jigyoAo < 100 && jigyoAo > 0) {
+    A.push({t:'info', icon:'→', msg:`<strong>所得水準的に国民年金の免除申請が通る可能性があります。</strong>全額免除でも将来の受給額の1/2が保障されます。`});
+  }
+
+  document.getElementById('alertArea').innerHTML = A.map(a =>
+    `<div class="alert ${a.t}"><span class="alert-icon">${a.icon}</span><span>${a.msg}</span></div>`
+  ).join('');
+
+  // CTA動的
+  if (saving > 5) {
+    document.getElementById('ctaTitle').textContent = `年間${fmt(saving)}、節税で取り戻せます。`;
+    document.getElementById('ctaSub').textContent = `現在の設定では最大${fmt(saving)}の節税余地があります。具体的な方法を詳しく解説しています。`;
+  } else {
+    document.getElementById('ctaTitle').textContent = '節税で、手取りをもっと増やせます。';
+    document.getElementById('ctaSub').textContent = 'シミュレーション結果をもとに、フリーランスが実践できる節税戦略を詳しく解説しています。';
+  }
+}
+
+// ── SHARE ──
+function shareX() {
+  const th = document.getElementById('rTakeHome').textContent;
+  const lr = document.getElementById('rLoss').textContent;
+  const text = `フリーランス手取りシミュレーターで計算したら、手取り${th}・税＆社保${lr}でした。\n\n#フリーランス #節税 #手取りシミュレーター`;
+  window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(text), '_blank');
+}
+function copyLink() {
+  navigator.clipboard.writeText(location.href).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = '✓ コピーしました';
+    setTimeout(() => btn.textContent = '🔗 URLをコピー', 2000);
+  });
+}
+
+// ── SCROLL FADE ──
+new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('v'); });
+}, { threshold: 0.08 }).observe;
+document.querySelectorAll('.fi').forEach(el => {
+  new IntersectionObserver(([e]) => { if (e.isIntersecting) el.classList.add('v'); }, { threshold: 0.08 }).observe(el);
+});
+
+// ── INIT ──
+syncSales(300);
+</script>
+</body>
+</html>
